@@ -1,0 +1,72 @@
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+spring:
+  application:
+    name: turbo-system
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+        order_inserts: true
+        order_updates: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=1000,expireAfterWrite=10m
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: turbo-system
+    version: 1.0.0
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+
+turbo:
+  cors:
+    allowed-origins: ${TURBO_CORS_ORIGINS:http://localhost:5173,http://localhost:3000}
+  security:
+    jwt:
+      issuer: turbo-system
+      secret: ${TURBO_JWT_SECRET:6f1c2b9a4e7d8c3f5a0b1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e1f2a}
+      access-token-ttl: ${TURBO_ACCESS_TOKEN_TTL:PT15M}
+      refresh-token-ttl: ${TURBO_REFRESH_TOKEN_TTL:P7D}
+  bootstrap:
+    enabled: ${TURBO_BOOTSTRAP_ENABLED:true}
+    admin-username: ${TURBO_ADMIN_USERNAME:admin}
+    admin-password: ${TURBO_ADMIN_PASSWORD:Admin@123456}
+    admin-email: ${TURBO_ADMIN_EMAIL:admin@turbo.local}

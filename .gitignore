@@ -1,0 +1,34 @@
+# build
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+
+# local tooling (maven settings with private mirrors, IDE scratch)
+_local/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# runtime data
+data/
+*.mv.db
+*.trace.db
+*.lock.db
+logs/
+*.log
+
+# env & secrets
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
