@@ -1,0 +1,238 @@
+### turbo-system 端到端示例
+### 用法：在 IntelliJ IDEA / JetBrains HTTP Client 中从上到下依次执行。
+### 先启动服务：mvn spring-boot:run（dev profile，H2 文件库 + 演示数据）
+### 依赖演示数据：TP-1000 -> TP-1100 x1, TP-1200 x1；TP-1200 -> TP-1300 x2, TP-1400 x4；TP-1100 -> TP-1300 x1
+### 说明：accessToken 由登录响应自动注入 @token，无需手工复制；重复执行会创建新的 TP-DEMO-* 物料。
+
+@host = http://localhost:8080
+@token = {{login.response.body.$.data.accessToken}}
+
+### 01 健康检查（无需认证）
+GET {{host}}/actuator/health
+
+### 02 登录，获取 accessToken / refreshToken
+# @name login
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "Admin@123456"
+}
+
+> {%
+    client.global.set("refreshToken", response.body.data.refreshToken);
+%}
+
+### 03 当前用户（校验 token 可用）
+GET {{host}}/api/v1/auth/me
+Authorization: Bearer {{token}}
+
+> {%
+    client.global.set("currentUserId", response.body.data.id);
+%}
+
+### 04 创建父件（DRAFT），编号带时间戳避免唯一约束冲突
+POST {{host}}/api/v1/parts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "partNumber": "TP-DEMO-{{$timestamp}}",
+  "name": "Demo Gearbox Assembly",
+  "category": "ASSEMBLY",
+  "description": "api-examples.http 创建的演示父件",
+  "unit": "PCS"
+}
+
+> {%
+    client.global.set("parentPartId", response.body.data.id);
+%}
+
+### 05 按编码取演示顶层物料，确认 id（通常为 1）
+GET {{host}}/api/v1/parts/by-number/TP-1000
+Authorization: Bearer {{token}}
+
+> {%
+    client.global.set("demoRootId", response.body.data.id);
+%}
+
+### 06 按编码取子件 TP-1300（轴承）
+GET {{host}}/api/v1/parts/by-number/TP-1300
+Authorization: Bearer {{token}}
+
+> {%
+    client.global.set("bearingId", response.body.data.id);
+%}
+
+### 07 按编码取子件 TP-1400（螺栓）
+GET {{host}}/api/v1/parts/by-number/TP-1400
+Authorization: Bearer {{token}}
+
+> {%
+    client.global.set("boltId", response.body.data.id);
+%}
+
+### 08 为父件新增 BOM 行：TP-1300 x2
+POST {{host}}/api/v1/parts/{{parentPartId}}/bom
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "childPartId": {{bearingId}},
+  "quantity": 2,
+  "unit": "PCS",
+  "findNumber": 10
+}
+
+> {%
+    client.global.set("bomLineBearingId", response.body.data.id);
+%}
+
+### 09 为父件新增 BOM 行：TP-1400 x4
+POST {{host}}/api/v1/parts/{{parentPartId}}/bom
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "childPartId": {{boltId}},
+  "quantity": 4,
+  "unit": "PCS",
+  "findNumber": 20
+}
+
+> {%
+    client.global.set("bomLineBoltId", response.body.data.id);
+%}
+
+### 10 BOM 树（父件两层结构）
+GET {{host}}/api/v1/parts/{{parentPartId}}/bom/tree
+Authorization: Bearer {{token}}
+
+### 11 BOM 汇总（预期 TP-1300 合计 2、TP-1400 合计 4）
+GET {{host}}/api/v1/parts/{{parentPartId}}/bom/flatten
+Authorization: Bearer {{token}}
+
+### 12 反查：谁在用 TP-1300（应包含演示父件及其它父件）
+GET {{host}}/api/v1/parts/{{bearingId}}/where-used
+Authorization: Bearer {{token}}
+
+### 13 修改 BOM 行数量 4 -> 3
+PUT {{host}}/api/v1/bom-lines/{{bomLineBoltId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "quantity": 3,
+  "unit": "PCS",
+  "findNumber": 20
+}
+
+### 14 删除该 BOM 行（保持数据整洁；若想验证 where-used 变化可注释掉）
+DELETE {{host}}/api/v1/bom-lines/{{bomLineBoltId}}
+Authorization: Bearer {{token}}
+
+### 15 创建 ECN（受影响物料 = 上面创建的父件）
+POST {{host}}/api/v1/ecns
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Demo ECN: 修改 Demo Gearbox Assembly 结构",
+  "description": "替换轴承安装方式，验证六态流转",
+  "priority": "HIGH",
+  "affectedItems": [
+    {
+      "partId": {{parentPartId}},
+      "changeType": "MODIFY",
+      "note": "结构调整"
+    }
+  ]
+}
+
+> {%
+    client.global.set("ecnId", response.body.data.id);
+%}
+
+### 16 ECN 详情（应包含受影响物料与流转历史）
+GET {{host}}/api/v1/ecns/{{ecnId}}
+Authorization: Bearer {{token}}
+
+### 17 DRAFT -> SUBMITTED
+POST {{host}}/api/v1/ecns/{{ecnId}}/transitions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "event": "SUBMIT",
+  "remark": "提交评审"
+}
+
+### 18 SUBMITTED -> REVIEWING（指派评审人，字段名以 transitions DTO 为准）
+POST {{host}}/api/v1/ecns/{{ecnId}}/transitions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "event": "ASSIGN_REVIEW",
+  "assigneeId": {{currentUserId}},
+  "remark": "指派评审"
+}
+
+### 19 REVIEWING -> APPROVED
+POST {{host}}/api/v1/ecns/{{ecnId}}/transitions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "event": "APPROVE",
+  "remark": "评审通过"
+}
+
+### 20 APPROVED -> IMPLEMENTED
+POST {{host}}/api/v1/ecns/{{ecnId}}/transitions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "event": "IMPLEMENT",
+  "remark": "变更实施完成"
+}
+
+### 21 按状态筛选 ECN 列表
+GET {{host}}/api/v1/ecns?page=0&size=20&state=IMPLEMENTED
+Authorization: Bearer {{token}}
+
+### 22 查询审计日志（ADMIN；筛选参数名以 audit 模块 DTO 为准）
+GET {{host}}/api/v1/audit-logs?page=0&size=20&actor=admin&entityType=ECN&from=2026-01-01T00:00:00Z&to=2030-01-01T00:00:00Z
+Authorization: Bearer {{token}}
+
+### 23 刷新令牌（轮换：旧 refreshToken 立即失效，取出新的继续使用）
+POST {{host}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+> {%
+    client.global.set("refreshToken", response.body.data.refreshToken);
+%}
+
+### 24 登出（撤销当前 refreshToken）
+POST {{host}}/api/v1/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### 附：物料状态流转（可选，按需放开；目标状态以 LifecycleState 枚举为准）
+# POST {{host}}/api/v1/parts/{{parentPartId}}/transitions
+# Authorization: Bearer {{token}}
+# Content-Type: application/json
+#
+# {
+#   "toState": "IN_WORK",
+#   "remark": "开始设计"
+# }
