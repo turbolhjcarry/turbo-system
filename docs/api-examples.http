@@ -233,6 +233,5 @@ Content-Type: application/json
 # Content-Type: application/json
 #
 # {
-#   "toState": "IN_WORK",
-#   "remark": "开始设计"
+#   "targetState": "IN_WORK"
 # }

@@ -247,14 +247,14 @@ curl -s http://localhost:8080/api/v1/parts/1/bom/flatten \
   -H "Authorization: Bearer $TOKEN" | jq '.data'
 ```
 
-汇总结果中 `TP-1300` 的累计数量为 **3**：`TP-1100×1` 贡献 1，`TP-1200×1` 下 `TP-1300×2` 贡献 2，合计 3；`TP-1400` 为 `TP-1200` 下的 4 件。返回结构示意（字段以 `bom` 模块 DTO 为准）：
+汇总结果中 `TP-1300` 的累计数量为 **3**：`TP-1100×1` 贡献 1，`TP-1200×1` 下 `TP-1300×2` 贡献 2，合计 3；`TP-1400` 为 `TP-1200` 下的 4 件。返回结构示意：
 
 ```json
 [
-  { "partNumber": "TP-1100", "level": 1, "quantity": 1, "totalQuantity": 1 },
-  { "partNumber": "TP-1200", "level": 1, "quantity": 1, "totalQuantity": 1 },
-  { "partNumber": "TP-1300", "level": 2, "quantity": 2, "totalQuantity": 3 },
-  { "partNumber": "TP-1400", "level": 2, "quantity": 4, "totalQuantity": 4 }
+  { "partId": 2, "partNumber": "TP-1100", "name": "Motor Controller", "totalQuantity": 1.0000, "unit": "PCS" },
+  { "partId": 3, "partNumber": "TP-1200", "name": "Gearbox Housing", "totalQuantity": 1.0000, "unit": "PCS" },
+  { "partId": 4, "partNumber": "TP-1300", "name": "Bearing 6204-2RS", "totalQuantity": 3.0000, "unit": "PCS" },
+  { "partId": 5, "partNumber": "TP-1400", "name": "Bolt M8x30", "totalQuantity": 4.0000, "unit": "PCS" }
 ]
 ```
 

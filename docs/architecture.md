@@ -168,7 +168,7 @@ stateDiagram-v2
 
 ### 4.1 树展开（`/bom/tree`）
 
-对父件递归查子行；每个节点输出物料基本信息、`quantity`、`level`、`findNumber`、`unit`。单层子件只查一次 `findByParentPartIdOrderByIdAsc`，按 `id` 升序保证结果稳定（便于快照对比与测试）。
+对父件递归查子行；节点输出 `partId`、`partNumber`、`name`、`revision`、`quantity`、`children`，层级由嵌套结构隐含，不单独返回 level 或 findNumber。`quantity` 是该节点在直接父件下的单件用量，不是累计值。单层子件只查一次 `findByParentPartIdOrderByIdAsc`，按 `id` 升序保证结果稳定（便于快照对比与测试）。
 
 ### 4.2 汇总（`/bom/flatten`）
 
