@@ -7,10 +7,12 @@ import com.turbo.system.common.security.SecurityUtils;
 import com.turbo.system.ecn.dto.EcnCreateRequest;
 import com.turbo.system.ecn.dto.EcnResponse;
 import com.turbo.system.ecn.dto.EcnSummaryResponse;
+import com.turbo.system.ecn.dto.EcnTransitionRequest;
 import com.turbo.system.ecn.dto.EcnUpdateRequest;
 import com.turbo.system.ecn.entity.EcnPriority;
 import com.turbo.system.ecn.entity.EcnState;
 import com.turbo.system.ecn.service.EcnService;
+import com.turbo.system.ecn.service.EcnWorkflowService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class EcnController {
 
     private final EcnService ecnService;
+    private final EcnWorkflowService workflowService;
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN','ENGINEER')")
@@ -60,5 +63,12 @@ public class EcnController {
     @Audited(action = "ECN_TRANSITION", entityType = "ECN")
     public ApiResponse<EcnResponse> update(@PathVariable Long id, @Valid @RequestBody EcnUpdateRequest request) {
         return ApiResponse.ok(ecnService.update(id, request, SecurityUtils.currentUser()));
+    }
+
+    @PostMapping("/{id}/transitions")
+    @Audited(action = "ECN_TRANSITION", entityType = "ECN")
+    public ApiResponse<EcnResponse> transition(@PathVariable Long id,
+            @Valid @RequestBody EcnTransitionRequest request) {
+        return ApiResponse.ok(workflowService.transition(id, request, SecurityUtils.currentUser()));
     }
 }
