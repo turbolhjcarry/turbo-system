@@ -1,0 +1,35 @@
+# 构建上下文只需要 pom.xml 与 src/
+.git
+.github
+.gitignore
+.gitattributes
+.editorconfig
+
+# 构建产物与运行时数据
+target/
+data/
+logs/
+*.log
+*.mv.db
+*.trace.db
+
+# 本地环境与密钥，避免被打进镜像
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# 文档与设计稿
+docs/
+*.md
+
+# 容器化文件自身
+Dockerfile
+.dockerignore
+docker-compose.yml
